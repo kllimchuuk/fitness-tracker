@@ -139,3 +139,10 @@ Each entry: date, decision, why, what changed. Newest at the bottom.
     - *Not in this slice:* archiving a plan; the message does not offer it yet, and S2 decides whether plans get `archived_at` like exercises.
     - *Migrations rule:* from 2026-11-27 a pull request carries exactly one migration. Removing `User.status` needs a migration in `authentication`, so it left the S1 pull request and is done in `chore/drop-user-status` (owner decision, 2026-11-27); `is_staff` becomes the only admin marker there.
     - *Why `RESTRICT`, not `PROTECT`:* the reviewer found that `PROTECT` also refuses a user's own deletion, because the user's plans, sessions and sets are deleted by the same cascade and Django raises as soon as it meets a `PROTECT` row. `RESTRICT` refuses only a delete that reaches the row from outside the cascade (a plan, or an exercise, on its own) and lets the cascade from the user through. Tests: `tests/integration/tracker/test_user_deletion.py`. `ExerciseSet.exercise` (decision 10) stays `PROTECT`; that case was not touched here.
+
+## 2026-11-30 — dropping `User.status` (S1b)
+
+18. **`User.status` is removed; `is_staff` is the only admin marker.**
+    - *Why:* `status` (`ADMIN` or `CUSTOMER`) was a second source of truth next to `is_staff`, and nothing read it for access decisions; two markers can disagree. It was split from S1 because a pull request carries one migration and this one belongs to `authentication` (decision 17).
+    - *Changed:* `authentication.0006_remove_user_status`; the field, its choices, the admin columns and filter, the profile page card and the factory default are gone. Existing values are dropped with the column.
+    - *Test:* `tests/integration/authentication/test_no_user_status.py`.
