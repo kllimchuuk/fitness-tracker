@@ -80,3 +80,15 @@ class TestListSetLogsApi:
 
     def test_another_users_session_is_404(self, auth_client):
         assert auth_client.get(self.url(WorkoutSessionFactory().id)).status_code == 404
+
+
+@pytest.mark.django_db
+class TestSetLogStrictTypes:
+    @pytest.mark.parametrize(
+        "field,value",
+        [("reps", "8"), ("weight_kg", "60"), ("reps", True), ("rpe", "8"), ("exercise_id", 1.0)],
+    )
+    def test_loosely_typed_value_is_400(self, auth_client, active_session, exercise, field, value):
+        payload = {"exercise_id": exercise.id, "reps": 8, "weight_kg": 60.0, **{field: value}}
+        assert post(auth_client, active_session.id, payload).status_code == 400
+        assert SetLog.objects.count() == 0

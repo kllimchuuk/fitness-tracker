@@ -1,4 +1,5 @@
 from pydantic import BaseModel
+from pydantic import ConfigDict
 
 from tracker.schemas.exercise_schema import ExerciseSchema
 from tracker.schemas.set_log_schema import SetLogSchema
@@ -25,6 +26,8 @@ class SessionStatusIn(BaseModel):
 
 
 class SetLogIn(BaseModel):
+    model_config = ConfigDict(strict=True)
+
     exercise_id: int | None = None
     reps: int | None = None
     weight_kg: float | None = None
