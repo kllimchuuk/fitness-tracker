@@ -1,8 +1,8 @@
 import json
 
 import pytest
-from django.middleware.csrf import _get_new_csrf_string
 from django.test import Client
+from django.utils.crypto import get_random_string
 
 from tests.factories.user_factory import UserFactory
 
@@ -15,7 +15,7 @@ def csrf_client(user=None):
 
 
 def with_token(client):
-    token = _get_new_csrf_string()
+    token = get_random_string(32)
     client.cookies["csrftoken"] = token
     return {"HTTP_X_CSRFTOKEN": token}
 

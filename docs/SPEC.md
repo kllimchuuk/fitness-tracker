@@ -93,7 +93,7 @@ Each one has an acceptance test; a change that touches one keeps its test green.
 | I4 | No email, name or user id appears in a prompt, a log line or the cache | A built prompt for a seeded user contains none of the user's identifiers |
 | I5 | A plan change is applied only after the guardrails pass and the user accepts it | A proposal never changes `ExerciseSet` until the accept call |
 | I6 | System plus own exercises are visible; invisible is 404, visible but not yours is 403 | Existing `test_exercise_permissions.py` plus one case per new route |
-| I7 | Authentication is `django.contrib.auth`; JSON answers 401, HTML redirects; logout is POST-only | Existing login tests |
+| I7 | Authentication is `django.contrib.auth`; JSON answers 401 (an anonymous write without a CSRF token answers 403 first, DECISIONS 19), HTML redirects; logout is POST-only | Existing login tests |
 | I8 | The cache key hashes prompt version, model, provider and input | Changing any one of them misses the cache |
 | I9 | Secrets only in `.env` | `config/env.py` fails at start-up when a required one is missing |
 

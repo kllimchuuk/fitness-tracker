@@ -18,6 +18,14 @@ Sleep = Callable[[float], Awaitable[None]]
 MAX_POLLS = 300
 
 
+def parse_last_event_id(value: str) -> int:
+    if not value:
+        return 0
+    if not value.isdigit():
+        raise ServiceError("Last-Event-ID must be a non-negative integer", code=400)
+    return int(value)
+
+
 def format_event(event: str, data: str, event_id: int | None = None) -> str:
     id_line = f"id: {event_id}\n" if event_id is not None else ""
     return f"{id_line}event: {event}\ndata: {data}\n\n"
@@ -41,7 +49,7 @@ async def open_set_log_stream(
 
     async def events() -> AsyncIterator[str]:
         last_id = after_id
-        for _ in range(max_polls):
+        for poll in range(max_polls):
             current = await sync_to_async(sessions.get_by_id_and_user)(session_id, user_id)
             fresh = await sync_to_async(list)(logs.get_after_id(session_id, last_id))
             for row in fresh:
@@ -50,7 +58,8 @@ async def open_set_log_stream(
             if current is None or current.status != WorkoutSession.Status.ACTIVE:
                 yield format_event("end", json.dumps({}))
                 return
-            await sleep(poll_seconds)
+            if poll < max_polls - 1:
+                await sleep(poll_seconds)
         yield format_event("end", json.dumps({"reason": "limit"}, separators=(",", ":")))
 
     return events()

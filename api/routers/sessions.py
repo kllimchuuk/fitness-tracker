@@ -14,6 +14,7 @@ from tracker.schemas.workout_session_schema import WorkoutSessionSchema
 from tracker.service import set_log as set_log_service
 from tracker.service.session import get_session_service
 from tracker.service.session_events import open_set_log_stream
+from tracker.service.session_events import parse_last_event_id
 
 router = Router(tags=["sessions"])
 session_service = get_session_service()
@@ -45,9 +46,9 @@ def list_set_logs(request: HttpRequest, session_id: int) -> dict:
 async def session_events(
     request: HttpRequest,
     session_id: int,
-    last_event_id: int | None = Header(None, alias="Last-Event-ID"),
+    last_event_id: str = Header("", alias="Last-Event-ID"),
 ) -> StreamingHttpResponse:
-    stream = await open_set_log_stream(session_id, request.auth.id, after_id=last_event_id or 0)
+    stream = await open_set_log_stream(session_id, request.auth.id, after_id=parse_last_event_id(last_event_id))
     response = StreamingHttpResponse(stream, content_type="text/event-stream")
     response["Cache-Control"] = "no-cache"
     response["X-Accel-Buffering"] = "no"
