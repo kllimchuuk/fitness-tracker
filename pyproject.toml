@@ -9,6 +9,8 @@ dependencies = [
     "whitenoise==6.5.0",
     "pydantic>=2.0",
     "pydantic-settings>=2.6",
+    "django-ninja>=1.8.0",
+    "uvicorn>=0.55.0",
 ]
 
 [dependency-groups]

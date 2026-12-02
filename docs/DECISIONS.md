@@ -146,3 +146,14 @@ Each entry: date, decision, why, what changed. Newest at the bottom.
     - *Why:* `status` (`ADMIN` or `CUSTOMER`) was a second source of truth next to `is_staff`, and nothing read it for access decisions; two markers can disagree. It was split from S1 because a pull request carries one migration and this one belongs to `authentication` (decision 17).
     - *Changed:* `authentication.0006_remove_user_status`; the field, its choices, the admin columns and filter, the profile page card and the factory default are gone. Existing values are dropped with the column.
     - *Test:* `tests/integration/authentication/test_no_user_status.py`.
+
+## 2026-12-02 — Django Ninja API and SSE (S2)
+
+19. **S2 is one pull request: `django-ninja` and `uvicorn` are added, the JSON API lives at `/api/v1/`, one SSE route streams set logs.**
+    - *Why:* decision 2 already adopts Django Ninja; the owner chose one pull request for the whole slice (2026-12-02) instead of splitting it, and chose live set logs as the SSE content and a clean replacement of the old URLs.
+    - *Dependencies:* `django-ninja` (typed routes, OpenAPI, Pydantic 2 schemas, already the stack's validation library) and `uvicorn` (an ASGI server; SSE needs a streaming response, which WSGI under gunicorn does not deliver). The container runs `uvicorn config.asgi:application` instead of `gunicorn config.wsgi:application`; `gunicorn` stays out of the picture only once nothing references it, which is checked in the same pull request.
+    - *URL scheme:* `/api/v1/` through one `NinjaAPI` in `api/`; the hand-written `/api/exercises/...` views and the `PATCH` and `DELETE` JSON branches on the session views are removed, not aliased. The HTML views keep their URLs.
+    - *Auth:* session authentication (`django.contrib.auth`), a Ninja auth callable that answers 401 JSON (I7); no tokens.
+    - *Errors:* `ServiceError` is mapped to HTTP in one handler of the `NinjaAPI`; I6 holds per route (invisible is 404, visible but not yours is 403).
+    - *Routes:* exercises (list, create, detail, put, patch, delete, archive, unarchive), sessions (complete, delete, list set logs, log a set), SSE `GET /api/v1/sessions/{id}/events` for the user's own session.
+    - *Not in this slice:* weight JSON routes (weight entries have no JSON endpoint today and no consumer); token authentication.
