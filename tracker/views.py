@@ -1,4 +1,3 @@
-import json
 import logging
 from http import HTTPStatus
 
@@ -8,15 +7,12 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.http import HttpRequest
 from django.http import HttpResponse
-from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
 from django.utils import timezone
 from django.views import View
 from django.views.generic import TemplateView
-
-from authentication.mixins import ApiLoginRequiredMixin
 
 from .forms import ExerciseForm
 from .forms import WorkoutPlanForm
@@ -25,13 +21,9 @@ from .models import ExerciseSet
 from .models import WorkoutPlan
 from .models import WorkoutSession
 from .repository.session import get_session_repository
-from .schemas.workout_session_schema import WorkoutSessionSchema
 from .service.exceptions import ServiceError
-from .service.exercise import create_exercise
 from .service.exercise import delete_exercise
-from .service.exercise import get_exercise_by_id
 from .service.exercise import get_manageable_exercise
-from .service.exercise import update_exercise
 from .service.exercise_set import add_exercise_set
 from .service.exercise_set import delete_exercise_set
 from .service.session import get_session_service
@@ -219,75 +211,6 @@ class WorkoutPlanAddExerciseView(LoginRequiredMixin, View):
         return redirect("tracker:plan_detail", plan_id=plan.id)
 
 
-class ApiExerciseListView(ApiLoginRequiredMixin, View):
-    def get(self, request: HttpRequest) -> JsonResponse:
-        search = request.GET.get("search", "")
-        exercise_type = request.GET.get("type", "")
-
-        qs = Exercise.objects.visible_to(request.user)
-        if search:
-            qs = qs.filter(name__icontains=search)
-        if exercise_type:
-            qs = qs.filter(type=exercise_type)
-
-        data = list(qs.values("id", "name", "type", "description"))
-        return JsonResponse({"results": data}, status=200)
-
-    def post(self, request: HttpRequest) -> JsonResponse:
-        try:
-            payload = json.loads(request.body.decode("utf-8"))
-        except json.JSONDecodeError:
-            return JsonResponse({"detail": "Invalid JSON"}, status=400)
-
-        try:
-            exercise = create_exercise(payload, request.user)
-        except ServiceError as e:
-            logger.warning(f"Service error creating exercise: {e}")
-            return JsonResponse({"detail": "Failed to create exercise."}, status=e.code)
-
-        return JsonResponse(exercise.model_dump(), status=201)
-
-
-class ApiExerciseDetailView(ApiLoginRequiredMixin, View):
-    def get(self, request: HttpRequest, exercise_id: int) -> JsonResponse:
-        try:
-            exercise = get_exercise_by_id(exercise_id, request.user)
-        except ServiceError as e:
-            logger.warning(f"Service error loading exercise {exercise_id}: {e}")
-            return JsonResponse({"detail": "Failed to load exercise."}, status=e.code)
-
-        return JsonResponse(exercise.model_dump(), status=200)
-
-    def put(self, request: HttpRequest, exercise_id: int) -> JsonResponse:
-        return self.update(request, exercise_id, full=True)
-
-    def patch(self, request: HttpRequest, exercise_id: int) -> JsonResponse:
-        return self.update(request, exercise_id, full=False)
-
-    def delete(self, request: HttpRequest, exercise_id: int) -> JsonResponse:
-        try:
-            delete_exercise(exercise_id, request.user)
-        except ServiceError as e:
-            logger.warning(f"Service error deleting exercise {exercise_id}: {e}")
-            return JsonResponse({"detail": "Failed to delete exercise."}, status=e.code)
-
-        return JsonResponse({"deleted": True}, status=204)
-
-    def update(self, request: HttpRequest, exercise_id: int, full: bool) -> JsonResponse:
-        try:
-            payload = json.loads(request.body.decode("utf-8"))
-        except json.JSONDecodeError:
-            return JsonResponse({"detail": "Invalid JSON"}, status=400)
-
-        try:
-            updated = update_exercise(exercise_id, payload, request.user, full=full)
-        except ServiceError as e:
-            logger.warning(f"Service error updating exercise {exercise_id}: {e}")
-            return JsonResponse({"detail": "Failed to update exercise."}, status=e.code)
-
-        return JsonResponse(updated.model_dump(), status=200)
-
-
 class ExerciseCreateView(LoginRequiredMixin, View):
     def get(self, request: HttpRequest) -> HttpResponse:
         form = ExerciseForm()
@@ -366,11 +289,6 @@ class WorkoutSessionListView(LoginRequiredMixin, View):
 
 
 class WorkoutSessionDetailView(LoginRequiredMixin, View):
-    def handle_no_permission(self):
-        if self.request.method == "PATCH":
-            return JsonResponse({"detail": "Authentication required"}, status=401)
-        return super().handle_no_permission()
-
     def get(self, request: HttpRequest, session_id: int) -> HttpResponse:
         user_id = request.user.id
 
@@ -414,29 +332,6 @@ class WorkoutSessionDetailView(LoginRequiredMixin, View):
 
         return redirect("tracker:sessions_list")
 
-    def patch(self, request: HttpRequest, session_id: int) -> JsonResponse:
-        user_id = request.user.id
-
-        try:
-            payload = json.loads(request.body.decode("utf-8"))
-        except json.JSONDecodeError:
-            return JsonResponse({"detail": "Invalid JSON payload"}, status=400)
-
-        new_status = payload.get("status")
-        if not new_status:
-            return JsonResponse({"detail": "Missing 'status' field"}, status=400)
-
-        if new_status != "completed":
-            return JsonResponse({"detail": "Only 'completed' status is supported."}, status=400)
-
-        try:
-            session = session_service.finish_session(session_id, user_id)
-        except ServiceError as e:
-            logger.warning(f"Workout session finish failed (session_id={session_id}, user_id={user_id}): {e}")
-            return JsonResponse({"detail": "Unable to complete workout session."}, status=e.code)
-
-        return JsonResponse(WorkoutSessionSchema.model_validate(session).model_dump(), status=200)
-
 
 class WorkoutSessionStartView(LoginRequiredMixin, View):
     def post(self, request: HttpRequest, plan_id: int) -> HttpResponse:
@@ -451,19 +346,6 @@ class WorkoutSessionStartView(LoginRequiredMixin, View):
 
         messages.success(request, "Workout session started successfully!")
         return redirect("tracker:sessions_list")
-
-
-class WorkoutSessionDeleteView(ApiLoginRequiredMixin, View):
-    def delete(self, request: HttpRequest, session_id: int) -> JsonResponse:
-        user_id = request.user.id
-
-        try:
-            session_service.delete_session(session_id, user_id)
-        except ServiceError as e:
-            logger.warning(f"Workout session delete failed (session_id={session_id}, user_id={user_id}): {e}")
-            return JsonResponse({"detail": "Unable to delete workout session."}, status=e.code)
-
-        return JsonResponse({"message": "Workout session deleted"}, status=204)
 
 
 class WeightTrackerListView(LoginRequiredMixin, View):

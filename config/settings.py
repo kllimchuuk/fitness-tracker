@@ -30,6 +30,8 @@ ALLOWED_HOSTS = env.allowed_hosts
 INSTALLED_APPS = [
     "authentication",
     "tracker",
+    "api",
+    "ninja",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",

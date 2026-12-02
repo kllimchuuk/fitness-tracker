@@ -1,7 +1,6 @@
 import json
 
 import pytest
-from django.urls import reverse
 
 from tests.factories.tracker_factories import ExerciseFactory
 from tracker.models import Exercise
@@ -9,7 +8,7 @@ from tracker.models import Exercise
 
 @pytest.mark.django_db
 class TestApiExerciseList:
-    url = "/api/exercises/"
+    url = "/api/v1/exercises"
 
     def test_get_returns_all_exercises(self, auth_client):
         ExerciseFactory.create_batch(3)
@@ -105,7 +104,7 @@ class TestApiExerciseList:
 @pytest.mark.django_db
 class TestApiExerciseDetail:
     def url(self, exercise_id):
-        return reverse("tracker:api_exercise_detail", kwargs={"exercise_id": exercise_id})
+        return f"/api/v1/exercises/{exercise_id}"
 
     def test_get_returns_exercise(self, auth_client, exercise):
         response = auth_client.get(self.url(exercise.id))

@@ -32,6 +32,15 @@ def get_manageable_exercise(exercise_id: int, user: User) -> Exercise:
     return exercise
 
 
+def list_exercises(user: User, search: str, exercise_type: str) -> list[ExerciseSchema]:
+    exercises = Exercise.objects.visible_to(user)
+    if search:
+        exercises = exercises.filter(name__icontains=search)
+    if exercise_type:
+        exercises = exercises.filter(type=exercise_type)
+    return [ExerciseSchema.model_validate(exercise) for exercise in exercises]
+
+
 def get_exercise_by_id(exercise_id: int, user: User) -> ExerciseSchema:
     return ExerciseSchema.model_validate(get_visible_exercise(exercise_id, user))
 
