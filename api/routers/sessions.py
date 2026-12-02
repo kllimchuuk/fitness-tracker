@@ -1,5 +1,6 @@
 from django.http import HttpRequest
 from django.http import StreamingHttpResponse
+from ninja import Header
 from ninja import Router
 from ninja import Status
 
@@ -41,8 +42,12 @@ def list_set_logs(request: HttpRequest, session_id: int) -> dict:
 
 
 @router.get("/{session_id}/events", auth=async_django_auth)
-async def session_events(request: HttpRequest, session_id: int) -> StreamingHttpResponse:
-    stream = await open_set_log_stream(session_id, request.auth.id)
+async def session_events(
+    request: HttpRequest,
+    session_id: int,
+    last_event_id: int | None = Header(None, alias="Last-Event-ID"),
+) -> StreamingHttpResponse:
+    stream = await open_set_log_stream(session_id, request.auth.id, after_id=last_event_id or 0)
     response = StreamingHttpResponse(stream, content_type="text/event-stream")
     response["Cache-Control"] = "no-cache"
     response["X-Accel-Buffering"] = "no"

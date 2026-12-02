@@ -41,6 +41,18 @@ class TestSessionEventsApi:
         first = body.split("\n\n")[0]
         assert json.loads(first.split("data: ", 1)[1])["reps"] == 5
 
+    def test_last_event_id_skips_logs_already_received(self, auth_client, completed_session, exercise):
+        first = SetLogFactory(session=completed_session, exercise=exercise, set_number=1)
+        SetLogFactory(session=completed_session, exercise=exercise, set_number=2)
+        response = auth_client.get(self.url(completed_session.id), HTTP_LAST_EVENT_ID=str(first.id))
+        body = read(response)
+        assert body.count("event: set_log") == 1
+        assert '"set_number":2' in body
+
+    def test_invalid_last_event_id_is_400(self, auth_client, completed_session):
+        response = auth_client.get(self.url(completed_session.id), HTTP_LAST_EVENT_ID="abc")
+        assert response.status_code == 400
+
     def test_requires_auth(self, client, active_session):
         assert client.get(self.url(active_session.id)).status_code == 401
 
@@ -90,6 +102,36 @@ class TestOpenSetLogStream:
                 )
 
         events = self.collect(active_session.id, user.id, sleep)
+        assert [names(event) for event in events] == ["event: set_log", "event: end"]
+
+    def test_stream_ends_after_the_poll_limit_even_if_the_session_stays_active(self, active_session, user):
+        calls = []
+
+        async def sleep(seconds):
+            calls.append(seconds)
+
+        async def run():
+            stream = await open_set_log_stream(active_session.id, user.id, sleep=sleep, poll_seconds=0.01, max_polls=3)
+            return [event async for event in stream]
+
+        events = asyncio.run(run())
+        assert len(calls) == 3
+        assert names(events[-1]) == "event: end"
+        assert '"reason":"limit"' in events[-1]
+
+    def test_after_id_skips_logs_up_to_that_id(self, completed_session, user):
+        exercise = ExerciseFactory()
+        first = SetLogFactory(session=completed_session, exercise=exercise, set_number=1)
+        SetLogFactory(session=completed_session, exercise=exercise, set_number=2)
+
+        async def sleep(seconds):
+            return None
+
+        async def run():
+            stream = await open_set_log_stream(completed_session.id, user.id, sleep=sleep, after_id=first.id)
+            return [event async for event in stream]
+
+        events = asyncio.run(run())
         assert [names(event) for event in events] == ["event: set_log", "event: end"]
 
     def test_unknown_session_raises_404(self, user):
