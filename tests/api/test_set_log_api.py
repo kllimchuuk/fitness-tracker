@@ -26,6 +26,10 @@ class TestLogSetApi:
         assert data["rpe"] == 8.5
         assert SetLog.objects.filter(session=active_session).count() == 1
 
+    @pytest.mark.parametrize("extra", [{"weight_kg": 60}, {"rpe": 8}, {"rpe": None}, {"weight_kg": 0}])
+    def test_valid_integer_and_null_values_are_accepted(self, auth_client, active_session, exercise, extra):
+        assert post(auth_client, active_session.id, self.payload(exercise, **extra)).status_code == 201
+
     def test_requires_auth(self, client, active_session, exercise):
         assert post(client, active_session.id, self.payload(exercise)).status_code == 401
 
@@ -46,7 +50,7 @@ class TestLogSetApi:
     def test_completed_session_is_400(self, auth_client, completed_session, exercise):
         assert post(auth_client, completed_session.id, self.payload(exercise)).status_code == 400
 
-    @pytest.mark.parametrize("field,value", [("reps", 0), ("reps", 1001), ("weight_kg", -1), ("rpe", 5)])
+    @pytest.mark.parametrize("field,value", [("reps", 0), ("reps", 1001), ("weight_kg", -1.0), ("rpe", 5.0)])
     def test_out_of_range_value_is_400(self, auth_client, active_session, exercise, field, value):
         response = post(auth_client, active_session.id, self.payload(exercise, **{field: value}))
         assert response.status_code == 400
