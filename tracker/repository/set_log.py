@@ -18,6 +18,10 @@ class SetLogRepository(CRUDRepository[SetLog]):
     def get_all_by_session(self, session_id: int) -> Sequence[SetLog]:
         raise NotImplementedError()
 
+    @abstractmethod
+    def get_after_id(self, session_id: int, after_id: int) -> Sequence[SetLog]:
+        raise NotImplementedError()
+
 
 class SetLogRepositoryImpl(CRUDRepositorySQLAlchemy[SetLog], SetLogRepository):
     def __init__(self):
@@ -28,6 +32,9 @@ class SetLogRepositoryImpl(CRUDRepositorySQLAlchemy[SetLog], SetLogRepository):
 
     def get_all_by_session(self, session_id: int) -> Sequence[SetLog]:
         return self.model.objects.filter(session_id=session_id).order_by("exercise_id", "set_number")
+
+    def get_after_id(self, session_id: int, after_id: int) -> Sequence[SetLog]:
+        return self.model.objects.filter(session_id=session_id, id__gt=after_id).order_by("id")
 
 
 def get_set_log_repository() -> SetLogRepository:

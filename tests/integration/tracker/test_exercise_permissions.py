@@ -18,7 +18,7 @@ def html_url(name, exercise_id):
 
 
 def api_url(exercise_id):
-    return reverse("tracker:api_exercise_detail", kwargs={"exercise_id": exercise_id})
+    return f"/api/v1/exercises/{exercise_id}"
 
 
 @pytest.mark.django_db
@@ -32,12 +32,12 @@ class TestOwnership:
         assert Exercise.objects.get(name="Global").owner is None
 
     def test_api_create_assigns_owner_to_regular_user(self, auth_client, user):
-        response = auth_client.post("/api/exercises/", data=json.dumps(PAYLOAD), content_type="application/json")
+        response = auth_client.post("/api/v1/exercises", data=json.dumps(PAYLOAD), content_type="application/json")
         assert response.status_code == 201
         assert Exercise.objects.get(id=response.json()["id"]).owner == user
 
     def test_api_create_by_staff_makes_system_exercise(self, staff_client):
-        response = staff_client.post("/api/exercises/", data=json.dumps(PAYLOAD), content_type="application/json")
+        response = staff_client.post("/api/v1/exercises", data=json.dumps(PAYLOAD), content_type="application/json")
         assert Exercise.objects.get(id=response.json()["id"]).owner is None
 
 
@@ -58,7 +58,7 @@ class TestVisibility:
         assert auth_client.get(html_url("exercise_detail", owned_exercise.id)).status_code == 200
 
     def test_api_list_hides_others_private_exercises(self, auth_client, exercise, owned_exercise, other_exercise):
-        ids = {e["id"] for e in auth_client.get("/api/exercises/").json()["results"]}
+        ids = {e["id"] for e in auth_client.get("/api/v1/exercises").json()["results"]}
         assert ids == {exercise.id, owned_exercise.id}
 
     def test_api_detail_of_others_private_exercise_is_404(self, auth_client, other_exercise):
@@ -151,7 +151,7 @@ class TestApiCatalogPermissions:
 
     def test_create_ignores_owner_in_payload(self, auth_client, user, other_user):
         payload = {**PAYLOAD, "owner": other_user.id, "owner_id": other_user.id}
-        response = auth_client.post("/api/exercises/", data=json.dumps(payload), content_type="application/json")
+        response = auth_client.post("/api/v1/exercises", data=json.dumps(payload), content_type="application/json")
         assert Exercise.objects.get(id=response.json()["id"]).owner == user
 
     def test_update_ignores_owner_in_payload(self, auth_client, owned_exercise, user, other_user):

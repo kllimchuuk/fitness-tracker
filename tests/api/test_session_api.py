@@ -1,7 +1,6 @@
 import json
 
 import pytest
-from django.urls import reverse
 
 from tests.factories.tracker_factories import WorkoutSessionFactory
 from tracker.models import WorkoutSession
@@ -10,7 +9,7 @@ from tracker.models import WorkoutSession
 @pytest.mark.django_db
 class TestSessionCompleteApi:
     def url(self, session_id):
-        return reverse("tracker:session_detail", kwargs={"session_id": session_id})
+        return f"/api/v1/sessions/{session_id}"
 
     def test_complete_active_session(self, auth_client, active_session):
         response = auth_client.patch(
@@ -93,10 +92,10 @@ class TestSessionCompleteApi:
 
 @pytest.mark.django_db
 class TestSessionDeleteApi:
-    """DELETE /sessions/<id>/delete/ — видалення сесії через API"""
+    """DELETE /api/v1/sessions/<id>"""
 
     def url(self, session_id):
-        return reverse("tracker:session_delete", kwargs={"session_id": session_id})
+        return f"/api/v1/sessions/{session_id}"
 
     def test_delete_removes_session(self, auth_client, active_session):
         session_id = active_session.id

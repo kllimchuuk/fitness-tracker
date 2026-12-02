@@ -20,6 +20,10 @@ class WorkoutSessionService(ABC):
         raise NotImplementedError()
 
     @abstractmethod
+    def change_status(self, session_id: int, user_id: int, status: str | None) -> WorkoutSession:
+        raise NotImplementedError()
+
+    @abstractmethod
     def delete_session(self, session_id: int, user_id: int) -> None:
         raise NotImplementedError()
 
@@ -70,6 +74,13 @@ class WorkoutSessionServiceImpl(WorkoutSessionService):
             status=WorkoutSession.Status.COMPLETED,
             duration_minutes=duration,
         )
+
+    def change_status(self, session_id: int, user_id: int, status: str | None) -> WorkoutSession:
+        if not status:
+            raise ServiceError("Missing 'status' field", code=400)
+        if status != WorkoutSession.Status.COMPLETED:
+            raise ServiceError("Only 'completed' status is supported.", code=400)
+        return self.finish_session(session_id, user_id)
 
     def delete_session(self, session_id: int, user_id: int) -> None:
         session = self.repo.get_by_id_and_user(session_id, user_id)

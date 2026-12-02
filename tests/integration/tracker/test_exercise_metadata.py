@@ -62,7 +62,7 @@ class TestExerciseMetadata:
         assert (saved.primary_muscle, saved.equipment) == ("back", "cable")
 
     def test_api_returns_metadata(self, auth_client, owned_exercise):
-        response = auth_client.get(f"/api/exercises/{owned_exercise.id}/")
+        response = auth_client.get(f"/api/v1/exercises/{owned_exercise.id}")
         body = json.loads(response.content)
         assert body["primary_muscle"] == "other"
         assert body["equipment"] == "other"
