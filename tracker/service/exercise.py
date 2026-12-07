@@ -6,6 +6,7 @@ from django.db.models import RestrictedError
 from django.utils import timezone
 
 from authentication.models import User
+from tracker.repository.exercise import get_exercise_repository
 from tracker.schemas.exercise_schema import ExerciseSchema
 
 from .exceptions import ServiceError
@@ -30,6 +31,19 @@ def get_manageable_exercise(exercise_id: int, user: User) -> Exercise:
     if not exercise.can_be_managed_by(user):
         raise ServiceError(f"No permission to modify exercise {exercise_id}", code=HTTPStatus.FORBIDDEN)
     return exercise
+
+
+def list_exercises(user: User, search: str, exercise_type: str) -> list[ExerciseSchema]:
+    repo = get_exercise_repository()
+    if search and exercise_type:
+        exercises = repo.get_visible_by_name_and_type(user, search, exercise_type)
+    elif search:
+        exercises = repo.get_visible_by_name(user, search)
+    elif exercise_type:
+        exercises = repo.get_visible_by_type(user, exercise_type)
+    else:
+        exercises = repo.get_visible(user)
+    return [ExerciseSchema.model_validate(exercise) for exercise in exercises]
 
 
 def get_exercise_by_id(exercise_id: int, user: User) -> ExerciseSchema:

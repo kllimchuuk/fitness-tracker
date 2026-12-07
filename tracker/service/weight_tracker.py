@@ -1,7 +1,4 @@
-from abc import ABC
-from abc import abstractmethod
 from datetime import date
-from typing import Sequence
 
 from tracker.models import WeightTracker
 from tracker.repository.weight_tracker import WeightTrackerRepository
@@ -9,25 +6,7 @@ from tracker.repository.weight_tracker import get_weight_tracker_repository
 from tracker.service.exceptions import ServiceError
 
 
-class WeightTrackerService(ABC):
-    @abstractmethod
-    def create_weight_tracker(self, user_id: int, weight: float, entry_date: date | None) -> WeightTracker:
-        raise NotImplementedError()
-
-    @abstractmethod
-    def delete_weight_tracker(self, weight_tracker_id: int, user_id: int) -> None:
-        raise NotImplementedError()
-
-    @abstractmethod
-    def get_all_by_user(self, user_id: int) -> Sequence[WeightTracker]:
-        raise NotImplementedError()
-
-    @abstractmethod
-    def get_by_id(self, weight_tracker_id: int, user_id: int) -> WeightTracker:
-        raise NotImplementedError()
-
-
-class WeightTrackerServiceImpl(WeightTrackerService):
+class WeightTrackerService:
     def __init__(self, repo: WeightTrackerRepository):
         self.repo = repo
 
@@ -63,4 +42,4 @@ class WeightTrackerServiceImpl(WeightTrackerService):
 
 def get_weight_tracker_service() -> WeightTrackerService:
     repo = get_weight_tracker_repository()
-    return WeightTrackerServiceImpl(repo)
+    return WeightTrackerService(repo)

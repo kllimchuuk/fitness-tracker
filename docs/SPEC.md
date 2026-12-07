@@ -53,7 +53,6 @@ the training engine, the AI coach, a JSON API, an MCP server, background reports
 Written honestly so that each item can be closed by a pull request and then removed from this list.
 
 - The repository layer is a thin wrapper, views and services still call `objects.` directly in places (about 20 uses), and the services mix function and class styles.
-- `tracker/views.py` mixes HTML views and JSON endpoints in one 600-line module.
 
 ## Data model (S1)
 
@@ -94,7 +93,7 @@ Each one has an acceptance test; a change that touches one keeps its test green.
 | I4 | No email, name or user id appears in a prompt, a log line or the cache | A built prompt for a seeded user contains none of the user's identifiers |
 | I5 | A plan change is applied only after the guardrails pass and the user accepts it | A proposal never changes `ExerciseSet` until the accept call |
 | I6 | System plus own exercises are visible; invisible is 404, visible but not yours is 403 | Existing `test_exercise_permissions.py` plus one case per new route |
-| I7 | Authentication is `django.contrib.auth`; JSON answers 401, HTML redirects; logout is POST-only | Existing login tests |
+| I7 | Authentication is `django.contrib.auth`; JSON answers 401 (an anonymous write without a CSRF token answers 403 first, DECISIONS 19), HTML redirects; logout is POST-only | Existing login tests |
 | I8 | The cache key hashes prompt version, model, provider and input | Changing any one of them misses the cache |
 | I9 | Secrets only in `.env` | `config/env.py` fails at start-up when a required one is missing |
 
@@ -107,7 +106,7 @@ One branch and one pull request per slice, merged with a merge commit.
 | S0 | CI, hygiene, uv and typed settings, Django auth, exercise ownership, agent configuration (`CLAUDE.md`, `.claude/`) | done |
 | S1 | Data model: per-set results, muscle groups and equipment, archived exercises | done |
 | S1b | Drop `User.status` (`is_staff` stays the only admin marker); one `authentication` migration | done |
-| S2 | Django Ninja API with OpenAPI, SSE view | planned |
+| S2 | Django Ninja API with OpenAPI (`/api/v1/`), SSE view of a session's set logs | done |
 | S3 | Training engine: e1RM, double progression, plateau and deload state machine | planned |
 | S4 | LLM client: rate limit, response cache, versioned prompts, fakes | planned |
 | S5 | Cascade and guardrails | planned |

@@ -1,6 +1,3 @@
-from abc import ABC
-from abc import abstractmethod
-
 from django.utils import timezone
 
 from tracker.models import WorkoutPlan
@@ -10,29 +7,7 @@ from tracker.repository.session import get_session_repository
 from tracker.service.exceptions import ServiceError
 
 
-class WorkoutSessionService(ABC):
-    @abstractmethod
-    def start_session(self, user_id: int, plan_id: int) -> WorkoutSession:
-        raise NotImplementedError()
-
-    @abstractmethod
-    def finish_session(self, session_id: int, user_id: int) -> WorkoutSession:
-        raise NotImplementedError()
-
-    @abstractmethod
-    def delete_session(self, session_id: int, user_id: int) -> None:
-        raise NotImplementedError()
-
-    @abstractmethod
-    def get_by_id(self, session_id: int, user_id: int) -> WorkoutSession:
-        raise NotImplementedError()
-
-    @abstractmethod
-    def get_all_by_user(self, user_id: int) -> list[WorkoutSession]:
-        raise NotImplementedError()
-
-
-class WorkoutSessionServiceImpl(WorkoutSessionService):
+class WorkoutSessionService:
     def __init__(self, repo: WorkoutSessionRepository):
         self.repo = repo
 
@@ -71,6 +46,13 @@ class WorkoutSessionServiceImpl(WorkoutSessionService):
             duration_minutes=duration,
         )
 
+    def change_status(self, session_id: int, user_id: int, status: str | None) -> WorkoutSession:
+        if not status:
+            raise ServiceError("Missing 'status' field", code=400)
+        if status != WorkoutSession.Status.COMPLETED:
+            raise ServiceError("Only 'completed' status is supported.", code=400)
+        return self.finish_session(session_id, user_id)
+
     def delete_session(self, session_id: int, user_id: int) -> None:
         session = self.repo.get_by_id_and_user(session_id, user_id)
         if not session:
@@ -90,4 +72,4 @@ class WorkoutSessionServiceImpl(WorkoutSessionService):
 
 def get_session_service() -> WorkoutSessionService:
     repo = get_session_repository()
-    return WorkoutSessionServiceImpl(repo)
+    return WorkoutSessionService(repo)

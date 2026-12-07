@@ -19,8 +19,11 @@ from django.contrib import admin
 from django.urls import include
 from django.urls import path
 
+from api.api import api
+
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("api/v1/", api.urls),
     path("", include("tracker.urls")),
     path("authentication/", include("authentication.urls")),
 ]
