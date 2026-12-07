@@ -42,6 +42,13 @@ class TestApiExerciseList:
         assert response.status_code == 200
         assert len(response.json()["results"]) == 2
 
+    def test_get_filters_by_search_and_type_together(self, auth_client):
+        ExerciseFactory(name="Squat", type="strength")
+        ExerciseFactory(name="Squat jump", type="cardio")
+        ExerciseFactory(name="Run", type="cardio")
+        response = auth_client.get(self.url + "?search=squat&type=cardio")
+        assert [row["name"] for row in response.json()["results"]] == ["Squat jump"]
+
     def test_post_creates_exercise(self, auth_client):
         payload = {"name": "Deadlift", "type": "strength", "description": "Hip hinge movement"}
         response = auth_client.post(
